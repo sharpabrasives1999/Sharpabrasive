@@ -497,6 +497,83 @@ export function SiteEffects() {
           });
         });
 
+        // Sample-style product presentation on the product pages: size cards and SKU galleries.
+        $$<HTMLElement>(".product-dark .sku-grid").forEach((grid) => {
+          gsap.from($$("li", grid), {
+            y: 40,
+            opacity: 0,
+            duration: 0.9,
+            ease: "power3.out",
+            stagger: 0.07,
+            scrollTrigger: { trigger: grid, start: "top 88%", once: true },
+          });
+        });
+        const skuGallery = $<HTMLElement>(".sku-gallery");
+        if (skuGallery) {
+          const galleryImages = $$<HTMLElement>("img", skuGallery);
+          if (galleryImages.length) {
+            gsap.from(galleryImages[0], {
+              xPercent: w.innerWidth > 980 ? -45 : 0,
+              yPercent: w.innerWidth > 980 ? 0 : 12,
+              rotation: w.innerWidth > 980 ? -120 : -20,
+              scale: 0.85,
+              duration: 1.6,
+              ease: "expo.out",
+            });
+            if (galleryImages.length > 1) {
+              gsap.from(galleryImages.slice(1), {
+                y: 40,
+                opacity: 0,
+                duration: 1,
+                ease: "power3.out",
+                stagger: 0.1,
+                scrollTrigger: { trigger: galleryImages[1], start: "top 92%", once: true },
+              });
+            }
+          }
+          const galleryHalo = $(".halo", skuGallery);
+          if (galleryHalo) gsap.from(galleryHalo, { scale: 0.6, duration: 1.8, ease: "expo.out" });
+        }
+        const skuCopy = $(".sku-copy");
+        if (skuCopy) {
+          gsap.from($$(".kicker,.sku-copy h1,.sku-copy p:not(.sec-lead),.cta-row .btn", skuCopy), {
+            y: 30,
+            opacity: 0,
+            duration: 1,
+            ease: "power3.out",
+            stagger: 0.07,
+          });
+          const skuGauges = $(".gauges", skuCopy);
+          if (skuGauges) {
+            gsap.from($$(".seg", skuGauges), {
+              scaleX: 0,
+              duration: 1.3,
+              ease: "expo.out",
+              stagger: 0.12,
+              scrollTrigger: { trigger: skuGauges, start: "top 88%", once: true },
+            });
+            gsap.from($$(".tick", skuGauges), {
+              scaleY: 0,
+              opacity: 0,
+              duration: 0.8,
+              ease: "back.out(3)",
+              stagger: 0.06,
+              scrollTrigger: { trigger: skuGauges, start: "top 88%", once: true },
+            });
+          }
+          const specRows = $$(".spec-table tbody tr", skuCopy);
+          if (specRows.length) {
+            gsap.from(specRows, {
+              y: 18,
+              opacity: 0,
+              duration: 0.7,
+              ease: "power2.out",
+              stagger: 0.04,
+              scrollTrigger: { trigger: ".spec-table", start: "top 88%", once: true },
+            });
+          }
+        }
+
         if ($(".size-table")) {
           gsap.from(".size-table tbody tr", {
             y: 18,

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Gauge, gaugesFromSizes } from "@/components/Gauge";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductChrome } from "@/components/ProductChrome";
 import { getFamily, getSku, skuPath, skus, skusFor } from "@/lib/catalog";
@@ -33,6 +34,7 @@ export default async function SkuPage({ params }: Props) {
   const sku = getSku(familySlug, slug);
   if (!family || !sku) notFound();
   const related = skusFor(family.slug).filter((item) => item.slug !== sku.slug).slice(0, 3);
+  const gauges = gaugesFromSizes([sku]);
 
   return (
     <ProductChrome>
@@ -78,17 +80,29 @@ export default async function SkuPage({ params }: Props) {
         <span>/</span>
         <span>{sku.shortName}</span>
       </nav>
-      <article className="sku-detail">
+      <article className="sku-detail chapter-like">
         <div className="sku-gallery">
+          <div className="halo" aria-hidden="true" />
+          <div className="ring-guide" aria-hidden="true" />
           {sku.images.map((image) => (
             <img key={image.src} src={image.src} alt={image.alt} width={image.width} height={image.height} />
           ))}
         </div>
         <div className="sku-copy">
-          <p className="sec-no">{family.name}</p>
+          <p className="kicker">
+            <span className="kn">{family.n}</span>
+            {family.name}
+          </p>
           <h1>{sku.name}</h1>
           <p className="sec-lead">{sku.summary}</p>
           <p>{sku.details}</p>
+          {gauges.length > 0 ? (
+            <div className="gauges sku-gauges">
+              {gauges.map((gauge) => (
+                <Gauge key={gauge.label} label={gauge.label} span={gauge.span} text={gauge.text} max={gauge.max} />
+              ))}
+            </div>
+          ) : null}
           <table className="spec-table">
             <tbody>
               <tr>

@@ -4,7 +4,7 @@ import { Contact } from "@/components/Contact";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
-import { HomeFamilies } from "@/components/HomeFamilies";
+import { Range } from "@/components/Range";
 import { Industries } from "@/components/Industries";
 import { JsonLd } from "@/components/JsonLd";
 import { Marquee } from "@/components/Marquee";
@@ -54,7 +54,7 @@ export default function HomePage() {
         <Marquee />
         <About titleAs="h2" />
         <Industries />
-        <HomeFamilies />
+        <Range />
         <Standards titleAs="h2" />
         <Sizes titleAs="h2" />
         <Storage titleAs="h2" />

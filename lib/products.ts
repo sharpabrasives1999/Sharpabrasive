@@ -7,6 +7,13 @@ export type ProductImage = {
   spin: boolean;
 };
 
+/** Stage images for the sample-style product presentation (cut-out catalogue wheels, or real photos). */
+export type StageImage = {
+  src: string;
+  spin: boolean;
+  photo?: boolean;
+};
+
 export type Product = {
   id: string;
   n: string;
@@ -24,7 +31,11 @@ export type Product = {
   reinforcement: string;
   sizeNote: string;
   href: string;
+  /** Catalog family slug, used to list this family's sizes. */
+  family: string;
   images: ProductImage[];
+  /** Images shown on the animated product stage. */
+  stage: StageImage[];
 };
 
 export type CuttingSize = {
@@ -57,6 +68,8 @@ export const products: Product[] = [
     reinforcement: "Use only on a guarded stationary machine, within the marked maximum speed.",
     sizeNote: "See every chop saw size on the product page.",
     href: "/products/chop-saw-cutting-wheels",
+    family: "chop-saw-cutting-wheels",
+    stage: [{ src: "wheel-chop-2", spin: true }, { src: "wheel-chop-green", spin: true }],
     images: [
       { src: "products/chop-355", spin: false },
       { src: "products/chop-group", spin: false },
@@ -86,6 +99,8 @@ export const products: Product[] = [
     reinforcement: "High-strength fiberglass reinforcement for safety.",
     sizeNote: "Available sizes are listed in the cutting wheel size range.",
     href: "/products/cutting-wheels",
+    family: "cutting-wheels",
+    stage: [{ src: "wheel-cutoff-black", spin: true }, { src: "wheel-cutoff-dark", spin: true }, { src: "wheel-cutoff-green", spin: true }],
     images: [
       { src: "products/cut-125-12-green", spin: false },
       { src: "products/cut-180-ss", spin: false },
@@ -114,6 +129,8 @@ export const products: Product[] = [
     reinforcement: "",
     sizeNote: "",
     href: "/products/depressed-centre-grinding-wheels",
+    family: "depressed-centre-grinding-wheels",
+    stage: [{ src: "wheel-dc-black2", spin: true }, { src: "wheel-dc-yellow", spin: false }, { src: "wheel-dc-yellow-black", spin: true }],
     images: [
       { src: "products/dc-180-yellow", spin: false },
       { src: "products/dc-100", spin: false },
@@ -137,6 +154,8 @@ export const products: Product[] = [
     reinforcement: "",
     sizeNote: "",
     href: "/products/plain-grinding-wheels",
+    family: "plain-grinding-wheels",
+    stage: [{ src: "wheel-straight-black", spin: true }, { src: "wheel-straight-coarse", spin: true }],
     images: [
       { src: "products/plain-150", spin: false },
       { src: "products/plain-side-1", spin: false },

@@ -1,8 +1,12 @@
+import Link from "next/link";
+import { Gauge, gaugesFromSizes } from "@/components/Gauge";
+import { ProductStage } from "@/components/ProductStage";
+import { skuPath, skusFor } from "@/lib/catalog";
 import { products } from "@/lib/products";
 
 export function Range() {
   return (
-    <section className="range" id="range">
+    <section className="range range-dark" id="range">
       <div className="sec-head">
         <p className="sec-no">01 — Product range</p>
         <h2 className="h2 split">
@@ -17,7 +21,7 @@ export function Range() {
         <ul>
           {products.map((product, index) => (
             <li key={product.id}>
-              <a href={`#${product.id}`} data-i={index}>
+              <a href={"#" + product.id} data-i={index}>
                 <span>{product.n}</span>
                 {product.short}
               </a>
@@ -26,88 +30,89 @@ export function Range() {
         </ul>
       </nav>
       <div className="chapters">
-        {products.map((product, index) => (
-          <article
-            key={product.id}
-            className={index % 2 ? "chapter flip" : "chapter"}
-            id={product.id}
-            data-idx={index}
-          >
-            <div className="stage" data-count={product.images.length}>
-              <div className="halo" />
-              <div className="ring-guide" />
-              {product.images.map((image, imageIndex) => (
-                <img
-                  key={image.src}
-                  className={`w w${imageIndex} ${image.spin ? "spin" : "still"}`}
-                  src={`/assets/${image.src}.webp`}
-                  alt={
-                    imageIndex
-                      ? `FIRETECH ${product.name}, additional product view`
-                      : `FIRETECH ${product.name}`
-                  }
-                  loading="lazy"
-                  decoding="async"
-                  width={600}
-                  height={600}
-                />
-              ))}
-              <span className="stage-num" aria-hidden="true">
-                {product.n}
-              </span>
-            </div>
-            <div className="copy">
-              <p className="kicker">
-                <span className="kn">{product.n}</span>
-                {product.group}
-              </p>
-              <h3 className="ch-title">
-                <span className="brand">FIRETECH</span> {product.name}
-              </h3>
-              {product.aka ? <p className="aka">{product.aka}</p> : null}
-              <p className="desc">{product.description}</p>
-              {product.features.length > 0 ? (
-                <>
-                  <p className="apps-h list-h">{product.featuresLabel}</p>
-                  <ul className="feats">
-                    {product.features.map((feature) => (
-                      <li key={feature}>{feature}</li>
-                    ))}
-                  </ul>
-                </>
-              ) : null}
-              {product.reinforcement ? <p className="reinforce">{product.reinforcement}</p> : null}
-              <p className="size-note">
-                <a href={product.href}>View {product.name} and every size</a>
-              </p>
-              {product.sizeNote ? (
-                <p className="size-note">
-                  <a href="/sizes">{product.sizeNote}</a>
+        {products.map((product, index) => {
+          const sizes = skusFor(product.family);
+          const gauges = gaugesFromSizes(sizes);
+          return (
+            <article
+              key={product.id}
+              className={index % 2 ? "chapter flip" : "chapter"}
+              id={product.id}
+              data-idx={index}
+            >
+              <ProductStage images={product.stage} stageId={product.id} num={product.n} name={product.name} />
+              <div className="copy">
+                <p className="kicker">
+                  <span className="kn">{product.n}</span>
+                  {product.group}
                 </p>
-              ) : null}
-              {product.materials.length > 0 ? (
-                <div className="apps">
-                  <p className="apps-h">{product.materialsLabel}</p>
-                  <ul>
-                    {product.materials.map((material) => (
-                      <li key={material}>{material}</li>
+                <h3 className="ch-title">
+                  <span className="brand">FIRETECH</span> {product.name}
+                </h3>
+                {product.aka ? <p className="aka">{product.aka}</p> : null}
+                <p className="desc">{product.description}</p>
+                {product.features.length > 0 ? (
+                  <>
+                    <p className="apps-h list-h">{product.featuresLabel}</p>
+                    <ul className="feats">
+                      {product.features.map((feature) => (
+                        <li key={feature}>{feature}</li>
+                      ))}
+                    </ul>
+                  </>
+                ) : null}
+                {product.reinforcement ? <p className="reinforce">{product.reinforcement}</p> : null}
+                {gauges.length > 0 ? (
+                  <div className="gauges">
+                    {gauges.map((gauge) => (
+                      <Gauge key={gauge.label} label={gauge.label} span={gauge.span} text={gauge.text} max={gauge.max} />
                     ))}
-                  </ul>
-                </div>
-              ) : null}
-              {product.applications.length > 0 && product.applicationsLabel !== product.materialsLabel ? (
-                <div className="apps">
-                  <p className="apps-h">{product.applicationsLabel}</p>
-                  <ul>
-                    {product.applications.map((application) => (
-                      <li key={application}>{application}</li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
-          </article>
-        ))}
+                  </div>
+                ) : null}
+                {sizes.length > 0 ? (
+                  <div className="apps sizes-chips">
+                    <p className="apps-h">Available sizes</p>
+                    <ul>
+                      {sizes.map((sku) => (
+                        <li key={sku.slug}>
+                          <Link href={skuPath(sku)}>{sku.shortName}</Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {product.materials.length > 0 ? (
+                  <div className="apps">
+                    <p className="apps-h">{product.materialsLabel}</p>
+                    <ul>
+                      {product.materials.map((material) => (
+                        <li key={material}>{material}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {product.applications.length > 0 && product.applicationsLabel !== product.materialsLabel ? (
+                  <div className="apps">
+                    <p className="apps-h">{product.applicationsLabel}</p>
+                    <ul>
+                      {product.applications.map((application) => (
+                        <li key={application}>{application}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                <p className="size-note">
+                  <Link href={product.href}>View {product.name} and every size →</Link>
+                </p>
+                {product.sizeNote ? (
+                  <p className="size-note">
+                    <Link href="/sizes">{product.sizeNote}</Link>
+                  </p>
+                ) : null}
+              </div>
+            </article>
+          );
+        })}
       </div>
       <div className="range-overview">
         <img
@@ -142,6 +147,14 @@ export function Range() {
             </li>
           </ul>
         </div>
+      </div>
+      <div className="cta-row range-cta">
+        <Link className="btn btn-fire" href="/products">
+          <span>View all products</span>
+        </Link>
+        <Link className="btn btn-ghost" href="/sizes">
+          <span>Cutting wheel sizes</span>
+        </Link>
       </div>
     </section>
   );
