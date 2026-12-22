@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { family, sku: slug } = await params;
   const sku = getSku(family, slug);
   if (!sku) return {};
-  const title = `${sku.name} | FIRETECH by Sharp Abrasives`;
+  const title = `${sku.name.replace(/^FIRETECH /, "")} | FIRETECH`;
   return pageMetadata({
     title,
     description: sku.summary,
@@ -44,11 +44,13 @@ export default async function SkuPage({ params }: Props) {
             "@context": "https://schema.org",
             "@type": "Product",
             name: sku.name,
+            sku: `${sku.family}/${sku.slug}`,
             description: sku.summary,
             image: sku.images.map((image) => absoluteUrl(image.src)),
             url: absoluteUrl(skuPath(sku)),
             brand: { "@type": "Brand", name: "FIRETECH" },
-            manufacturer: { "@type": "Organization", name: "Sharp Abrasives" },
+            manufacturer: { "@type": "Organization", name: "Sharp Abrasives", url: absoluteUrl("/") },
+            countryOfOrigin: "IN",
             category: family.name,
             size: sku.size,
             additionalProperty: [
@@ -57,6 +59,8 @@ export default async function SkuPage({ params }: Props) {
               { "@type": "PropertyValue", name: "Bore", value: sku.bore },
               { "@type": "PropertyValue", name: "Specification", value: sku.spec },
               { "@type": "PropertyValue", name: "Maximum RPM", value: sku.maxRpm },
+              { "@type": "PropertyValue", name: "Maximum speed", value: sku.maxSpeed },
+              { "@type": "PropertyValue", name: "Standard", value: "EN 12413" },
             ],
           },
           {

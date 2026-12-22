@@ -1,6 +1,9 @@
+import { ContactForm } from "@/components/ContactForm";
+
 export function Contact({ titleAs: Title = "h1" }: { titleAs?: "h1" | "h2" }) {
   return (
     <section className="contact" id="contact">
+      <div className="contact-top">
       <div className="contact-head">
         <p className="sec-no">06 — Contact</p>
         <Title className="h2 split">
@@ -15,6 +18,8 @@ export function Contact({ titleAs: Title = "h1" }: { titleAs?: "h1" | "h2" }) {
             <span>Call +91 98334 60789</span>
           </a>
         </div>
+      </div>
+      <ContactForm />
       </div>
       <div className="c-grid">
         <div className="c-card">

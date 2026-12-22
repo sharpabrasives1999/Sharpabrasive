@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     template: "%s",
   },
   description:
-    "FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels and plain grinding wheels. Manufactured by Sharp Abrasives, Mumbai. ISO 9001:2015, EN 12413, made in India.",
+    "FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain grinding wheels, straight wheels and swing frame grinding wheels. Manufactured by Sharp Abrasives, Mumbai. ISO 9001:2015, EN 12413, made in India.",
   keywords: [
     "FIRETECH",
     "Sharp Abrasives",
@@ -45,6 +45,8 @@ export const metadata: Metadata = {
     "depressed centre grinding wheels",
     "DC wheels",
     "plain grinding wheels",
+    "straight wheels",
+    "swing frame grinding wheels",
     "resin bonded wheels",
     "cutting wheel manufacturer Mumbai",
   ],
@@ -62,19 +64,19 @@ export const metadata: Metadata = {
     url: "/",
     siteName: "FIRETECH by Sharp Abrasives",
     locale: "en_IN",
-    images: [{ url: "/assets/wheel-cutoff-black.webp", alt: "FIRETECH resin bonded cutting wheel" }],
+    images: [{ url: "/assets/og-firetech.jpg", width: 1200, height: 630, alt: "FIRETECH resin bonded cutting and grinding wheels by Sharp Abrasives" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "FIRETECH Cutting Wheels & Grinding Wheels",
-    description: "Resin bonded cutting wheels, chop saw wheels, DC wheels and plain grinding wheels from Sharp Abrasives.",
-    images: ["/assets/wheel-cutoff-black.webp"],
+    description: "Resin bonded cutting wheels, chop saw wheels, DC wheels, plain grinding wheels, straight wheels and swing frame grinding wheels from Sharp Abrasives.",
+    images: ["/assets/og-firetech.jpg"],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f6f1e8",
+  themeColor: "#130a1d",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -93,7 +95,16 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           {`if('scrollRestoration' in history)history.scrollRestoration='manual';`}
         </Script>
         <JsonLd
-          data={{
+          data={[
+            {
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "FIRETECH by Sharp Abrasives",
+              url: absoluteUrl("/"),
+              inLanguage: "en-IN",
+              publisher: { "@type": "Organization", name: "Sharp Abrasives" },
+            },
+            {
             "@context": "https://schema.org",
             "@type": "Organization",
             name: "Sharp Abrasives",
@@ -103,7 +114,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             email: "sales@sharpabrasives.com",
             telephone: "+91 98334 60789",
             description:
-              "Manufacturer of FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels and plain grinding wheels.",
+              "Manufacturer of FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain grinding wheels, straight wheels and swing frame grinding wheels.",
             address: {
               "@type": "PostalAddress",
               streetAddress: "Office 65, Bernard Market, Asalpha, Andheri-Ghatkopar Link Road, Sakinaka",
@@ -111,7 +122,32 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               postalCode: "400072",
               addressCountry: "IN",
             },
-          }}
+            contactPoint: [
+              {
+                "@type": "ContactPoint",
+                contactType: "sales",
+                telephone: ["+91 98334 60789", "+91 93225 05789"],
+                email: "sales@sharpabrasives.com",
+                areaServed: "IN",
+                availableLanguage: ["en", "hi"],
+              },
+            ],
+            location: [
+              {
+                "@type": "Place",
+                name: "Sharp Abrasives factory",
+                address: {
+                  "@type": "PostalAddress",
+                  streetAddress: "Plot No. 12, Apple Industrial Hub, NH 48, Pelhar Village, Nallasopara East",
+                  addressLocality: "Palghar",
+                  addressRegion: "Maharashtra",
+                  postalCode: "401209",
+                  addressCountry: "IN",
+                },
+              },
+            ],
+            },
+          ]}
         />
         {children}
       </body>

@@ -10,11 +10,11 @@ export function Range() {
       <div className="sec-head">
         <p className="sec-no">01 — Product range</p>
         <h2 className="h2 split">
-          Four wheel families, <em>one</em> FIRETECH.
+          Six wheel families, <em>one</em> FIRETECH.
         </h2>
         <p className="sec-lead">
-          Chop saw cutting wheels, reinforced cutting wheels, depressed centre grinding wheels, and plain grinding
-          wheels. Open a family for every size and its product page.
+          Chop saw cutting wheels, reinforced cutting wheels, depressed centre grinding wheels, plain grinding
+          wheels, straight wheels and swing frame grinding wheels. Open a family for every size and its product page.
         </p>
       </div>
       <nav className="rtabs" aria-label="Product families">
@@ -130,7 +130,7 @@ export function Range() {
               <b>Product range</b>
               <span>
                 Chop Saw Cutting Wheels · Reinforced Cutting Wheels · Depressed Centre Grinding Wheels · Plain Grinding
-                Wheels
+                Wheels · Straight Wheels · Swing Frame Grinding Wheels
               </span>
             </li>
             <li>

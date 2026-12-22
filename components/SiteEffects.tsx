@@ -558,16 +558,26 @@ export function SiteEffects() {
 
         chapters.forEach((chapter) => {
           const flip = chapter.classList.contains("flip") && desktop;
-          $$(".w.spin", chapter).forEach((image) => {
-            const distance = (flip ? 1 : -1) * (desktop ? 70 : 45);
+          // Size-ordered stages roll their wheels in one after another: biggest first, smaller ones later,
+          // and a smaller wheel turns more over the same distance, like a real wheel rolling.
+          const stageId = $(".stage", chapter)?.dataset.stage ?? "";
+          const cascade = ["chop-saw", "reinforced-cutting", "depressed-centre", "straight-wheel", "straight-grinding", "swing-frame"].includes(stageId);
+          $$(".w.spin", chapter).forEach((image, index) => {
+            const step = cascade ? index : 0;
+            const distance = (flip ? 1 : -1) * (desktop ? 70 : 45) * (1 + step * 0.35);
             gsap.fromTo(
               image,
-              { xPercent: distance, rotation: distance * 5 },
+              { xPercent: distance, rotation: distance * 5 * (1 + step * 0.6) },
               {
                 xPercent: 0,
                 rotation: 0,
                 ease: "none",
-                scrollTrigger: { trigger: chapter, start: "top 100%", end: "top 35%", scrub: 1.2 },
+                scrollTrigger: {
+                  trigger: chapter,
+                  start: `top ${100 - step * 6}%`,
+                  end: `top ${35 - step * 8}%`,
+                  scrub: 1.2 + step * 0.3,
+                },
               },
             );
           });

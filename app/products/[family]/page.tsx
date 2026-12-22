@@ -47,6 +47,17 @@ export default async function FamilyPage({ params }: Props) {
             name: family.name,
             description: family.description,
             url: absoluteUrl(`/products/${family.slug}`),
+            image: absoluteUrl(family.image.src),
+            mainEntity: {
+              "@type": "ItemList",
+              numberOfItems: items.length,
+              itemListElement: items.map((item, index) => ({
+                "@type": "ListItem",
+                position: index + 1,
+                url: absoluteUrl(skuPath(item)),
+                name: item.name,
+              })),
+            },
           },
           {
             "@context": "https://schema.org",

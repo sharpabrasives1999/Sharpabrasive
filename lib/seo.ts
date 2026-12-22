@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { families, skuPath, skus } from "@/lib/catalog";
 import { absoluteUrl, siteUrl } from "@/lib/site";
 
-export const defaultOgImage = "/assets/wheel-cutoff-black.webp";
+export const defaultOgImage = "/assets/og-firetech.jpg";
 
 export type SitePath = {
   path: string;
@@ -15,7 +15,7 @@ export const sitePages: SitePath[] = [
     path: "/",
     title: "FIRETECH Cutting Wheels and Grinding Wheels",
     description:
-      "FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels and plain grinding wheels from Sharp Abrasives, Mumbai.",
+      "FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain grinding wheels, straight wheels and swing frame grinding wheels from Sharp Abrasives, Mumbai.",
   },
   {
     path: "/about",
@@ -25,7 +25,7 @@ export const sitePages: SitePath[] = [
   {
     path: "/products",
     title: "FIRETECH Products",
-    description: "Chop saw cutting wheels, reinforced cutting wheels, DC wheels and plain grinding wheels.",
+    description: "Chop saw cutting wheels, reinforced cutting wheels, DC wheels, plain grinding wheels, straight wheels and swing frame grinding wheels.",
   },
   {
     path: "/quality",
@@ -83,7 +83,7 @@ export function pageMetadata({
       type: "website",
       locale: "en_IN",
       siteName: "FIRETECH by Sharp Abrasives",
-      images: [{ url: image, alt: title }],
+      images: [image === defaultOgImage ? { url: image, width: 1200, height: 630, alt: title } : { url: image, alt: title }],
     },
     twitter: {
       card: "summary_large_image",
@@ -126,7 +126,7 @@ export function llmTxt() {
 
   return `# FIRETECH by Sharp Abrasives
 
-> Sharp Abrasives manufactures FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels and plain grinding wheels in India. ISO 9001:2015 certified. EN 12413 compliant. Made in India.
+> Sharp Abrasives manufactures FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain grinding wheels, straight wheels and swing frame grinding wheels in India. ISO 9001:2015 certified. EN 12413 compliant. Made in India.
 
 Base URL: ${siteUrl}/
 

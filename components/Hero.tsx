@@ -1,3 +1,5 @@
+import { skus } from "@/lib/catalog";
+
 export function Hero() {
   return (
     <section className="hero" id="hero">
@@ -66,7 +68,7 @@ export function Hero() {
           <span>FIRETECH wheels</span>
         </li>
         <li>
-          <b>18</b>
+          <b>{skus.length}</b>
           <span>FIRETECH products</span>
         </li>
       </ul>
