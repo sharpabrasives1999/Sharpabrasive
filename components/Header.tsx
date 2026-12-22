@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 const links = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About" },
@@ -9,6 +11,9 @@ const links = [
 export function Header() {
   return (
     <>
+      <div className="progress" aria-hidden="true">
+        <span />
+      </div>
       <header className="nav" id="top-nav">
         <a className="logo" href="/" aria-label="FIRETECH by Sharp Abrasives — home">
           <img className="logo-mark" src="/assets/logo-sharp-mark.png" alt="Sharp Abrasives" width={40} height={34} />
@@ -37,14 +42,14 @@ export function Header() {
         <nav aria-label="Mobile">
           <ol>
             {links.map((link, index) => (
-              <li key={link.href}>
+              <li key={link.href} style={{ "--i": index } as CSSProperties}>
                 <a href={link.href}>
                   <span>{String(index + 1).padStart(2, "0")}</span>
                   {link.label}
                 </a>
               </li>
             ))}
-            <li>
+            <li style={{ "--i": links.length } as CSSProperties}>
               <a href="/contact">
                 <span>{String(links.length + 1).padStart(2, "0")}</span>Contact
               </a>

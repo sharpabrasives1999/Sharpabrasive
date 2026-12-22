@@ -13,6 +13,7 @@ export function About({ titleAs: Title = "h1" }: { titleAs?: "h1" | "h2" }) {
           src="/assets/photo-grinding-sparks.webp"
           alt="Metal grinding sparks in a FIRETECH workshop application"
           loading="lazy"
+          decoding="async"
           width={840}
           height={920}
         />

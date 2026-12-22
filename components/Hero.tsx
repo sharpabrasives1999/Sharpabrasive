@@ -20,6 +20,8 @@ export function Hero() {
           alt="FIRETECH resin bonded cutting wheel manufactured by Sharp Abrasives"
           width={645}
           height={647}
+          fetchPriority="high"
+          decoding="async"
         />
       </div>
       <div className="hero-copy">

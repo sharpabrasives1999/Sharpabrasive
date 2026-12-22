@@ -130,6 +130,8 @@ export default async function FamilyPage({ params }: Props) {
                   alt={sku.images[0].alt}
                   width={sku.images[0].width}
                   height={sku.images[0].height}
+                  loading="lazy"
+                  decoding="async"
                 />
                 <b>{sku.shortName}</b>
                 <span>{sku.summary}</span>

@@ -1,139 +1,150 @@
 "use client";
 
 import { useEffect } from "react";
+import type Lenis from "lenis";
 
-type LenisInstance = {
-  destroy: () => void;
-  stop: () => void;
-  start: () => void;
-  raf: (time: number) => void;
-  on: (event: "scroll", callback: () => void) => void;
-  scrollTo: (
-    target: Element,
-    options: { offset: number; duration?: number; immediate?: boolean },
-  ) => void;
-};
+const DESKTOP = "(min-width: 981px)";
+const MOBILE = "(max-width: 980px)";
 
+type Spark = { x: number; y: number; vx: number; vy: number; life: number; decay: number; hue: number };
+
+/**
+ * Site-wide motion: nav state, mobile menu, scroll progress, hero wheel + sparks, marquee,
+ * Lenis smooth scrolling and every GSAP scroll animation. Mounted once per page.
+ */
 export function SiteEffects() {
   useEffect(() => {
     const d = document;
     const w = window;
+    const root = d.documentElement;
     const reduce = w.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const fine =
-      w.matchMedia("(pointer: fine)").matches &&
-      !("ontouchstart" in w && navigator.maxTouchPoints > 0 && !w.matchMedia("(hover: hover)").matches);
+    const fine = w.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-    const $ = <T extends Element>(selector: string, root: ParentNode = d) => root.querySelector<T>(selector);
-    const $$ = <T extends Element>(selector: string, root: ParentNode = d) =>
-      Array.from(root.querySelectorAll<T>(selector));
+    const $ = <T extends Element = HTMLElement>(selector: string, scope: ParentNode = d) =>
+      scope.querySelector<T>(selector);
+    const $$ = <T extends Element = HTMLElement>(selector: string, scope: ParentNode = d) =>
+      Array.from(scope.querySelectorAll<T>(selector));
 
     let alive = true;
-    let lenis: LenisInstance | null = null;
-    let revertGsap: (() => void) | null = null;
-    let sparksFrame = 0;
-    let marqueeFrame = 0;
+    let lenis: Lenis | null = null;
+    let frame = 0;
     const cleanups: Array<() => void> = [];
-
     const on = (target: EventTarget, type: string, handler: EventListener, options?: AddEventListenerOptions) => {
       target.addEventListener(type, handler, options);
       cleanups.push(() => target.removeEventListener(type, handler, options));
     };
+    /** Coalesces bursts of events (scroll, resize) into one call per animation frame. */
+    const perFrame = (fn: () => void) => {
+      let queued = 0;
+      cleanups.push(() => cancelAnimationFrame(queued));
+      return () => {
+        if (queued) return;
+        queued = requestAnimationFrame(() => {
+          queued = 0;
+          if (alive) fn();
+        });
+      };
+    };
 
+    /* ---------- scrolling helpers ----------
+       Header offsets come from CSS (html scroll-padding-top + per-section scroll-margin-top),
+       which both Lenis and native scrolling respect. */
+    const scrollToTarget = (target: HTMLElement | number, immediate = false) => {
+      if (lenis) {
+        lenis.scrollTo(target, { immediate, duration: 1.4 });
+        return;
+      }
+      const behavior: ScrollBehavior = immediate || reduce ? "auto" : "smooth";
+      if (typeof target === "number") w.scrollTo({ top: target, behavior });
+      else target.scrollIntoView({ behavior, block: "start" });
+    };
+    const hashTarget = (hash: string) => {
+      if (hash.length < 2) return null;
+      try {
+        return d.getElementById(decodeURIComponent(hash.slice(1)));
+      } catch {
+        return null;
+      }
+    };
+    const jumpToHash = () => {
+      const target = hashTarget(location.hash);
+      if (target) scrollToTarget(target, true);
+    };
+    requestAnimationFrame(jumpToHash);
+    const hashTimer = w.setTimeout(jumpToHash, 250);
+    cleanups.push(() => w.clearTimeout(hashTimer));
+
+    /* ---------- logo: on the home page, glide back to the top instead of reloading ---------- */
     const logo = $(".logo");
     if (logo) {
       on(logo, "click", (event) => {
+        if (location.pathname !== "/") return;
         event.preventDefault();
-        if (location.pathname !== "/") {
-          location.href = "/";
-          return;
-        }
-        try {
-          history.replaceState(null, "", location.pathname);
-        } catch {
-          /* ignore */
-        }
-        w.scrollTo(0, 0);
-        location.reload();
+        if (location.hash) history.replaceState(null, "", "/");
+        scrollToTarget(0);
       });
     }
 
-    const nav = $("#top-nav");
-    const onScrollNav = () => nav?.classList.toggle("solid", w.scrollY > 30);
-    on(w, "scroll", onScrollNav, { passive: true });
-    onScrollNav();
-
+    /* ---------- mobile menu ---------- */
     const burger = $(".burger");
     const menu = $("#menu");
     const setMenu = (open: boolean) => {
+      if (d.body.classList.contains("menu-open") === open) return;
       d.body.classList.toggle("menu-open", open);
       burger?.setAttribute("aria-expanded", String(open));
       burger?.setAttribute("aria-label", open ? "Close menu" : "Open menu");
       menu?.setAttribute("aria-hidden", String(!open));
-      if (lenis) {
-        if (open) lenis.stop();
-        else lenis.start();
-      }
+      if (open) lenis?.stop();
+      else lenis?.start();
     };
     if (burger) on(burger, "click", () => setMenu(!d.body.classList.contains("menu-open")));
     $$("#menu a").forEach((anchor) => on(anchor, "click", () => setMenu(false)));
     on(d, "keydown", (event) => {
       if ((event as KeyboardEvent).key === "Escape") setMenu(false);
     });
-    on(w, "resize", () => {
-      if (w.innerWidth > 980) setMenu(false);
-    });
 
-    const tabLinks = $$<HTMLAnchorElement>(".tabs a");
-    const ink = $(".tab-ink") as HTMLElement | null;
-    const moveInk = (anchor: HTMLAnchorElement | null) => {
-      if (!ink) return;
-      if (!anchor) {
-        ink.style.opacity = "0";
-        return;
-      }
-      const parent = anchor.parentElement?.parentElement;
-      if (!parent) return;
-      const parentBox = parent.getBoundingClientRect();
-      const box = anchor.getBoundingClientRect();
-      ink.style.width = `${box.width}px`;
-      ink.style.transform = `translateX(${box.left - parentBox.left}px)`;
-      ink.style.opacity = "1";
-    };
+    /* ---------- header tabs + active ink ---------- */
     const path = location.pathname;
+    const tabLinks = $$<HTMLAnchorElement>(".tabs a");
+    const ink = $(".tab-ink");
     const activeTab =
       tabLinks.find((anchor) => {
         const href = anchor.getAttribute("href") ?? "";
-        if (href === "/") return path === "/";
-        return path === href || path.startsWith(`${href}/`);
+        return href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
       }) ?? null;
-    const contactCta = $(".nav-cta");
-    contactCta?.classList.toggle("on", path === "/contact");
-    let current: HTMLAnchorElement | null = activeTab;
     tabLinks.forEach((link) => link.classList.toggle("on", link === activeTab));
-    moveInk(activeTab);
-    on(w, "resize", () => moveInk(current));
-    const scrollToHash = () => {
-      const hash = location.hash;
-      if (!hash || hash.length < 2) return;
-      const target = $(hash);
-      if (!target) return;
-      const offset = target.classList.contains("chapter") ? 140 : 72;
-      const top = Math.max(0, target.getBoundingClientRect().top + w.scrollY - offset);
-      if (lenis) lenis.scrollTo(target, { offset: -offset, immediate: true });
-      w.scrollTo(0, top);
+    $(".nav-cta")?.classList.toggle("on", path === "/contact");
+    const moveInk = () => {
+      if (!ink) return;
+      const list = activeTab?.parentElement?.parentElement;
+      if (!activeTab || !list) {
+        ink.style.opacity = "0";
+        return;
+      }
+      const listBox = list.getBoundingClientRect();
+      const box = activeTab.getBoundingClientRect();
+      ink.style.width = `${box.width}px`;
+      ink.style.transform = `translateX(${box.left - listBox.left}px)`;
+      ink.style.opacity = "1";
     };
-    requestAnimationFrame(scrollToHash);
-    const hashTimer = w.setTimeout(scrollToHash, 250);
-    cleanups.push(() => w.clearTimeout(hashTimer));
-    void d.fonts?.ready.then(() => {
-      if (alive) moveInk(current);
-    });
+    moveInk();
 
+    /* ---------- scroll-driven UI: solid nav, progress bar, range tab spy ---------- */
+    const nav = $("#top-nav");
+    const progress = $(".progress span");
     const rangeLinks = $$<HTMLAnchorElement>(".rtabs a");
-    const chapters = $$<HTMLElement>(".chapter");
-    const rangeNav = $(".rtabs") as HTMLElement | null;
+    const rangeNav = $(".rtabs");
+    const chapters = $$(".chapter");
     let rangeIndex = -1;
-    const rangeSpy = () => {
+    let maxScroll = 1;
+    const measureScroll = () => {
+      maxScroll = Math.max(1, root.scrollHeight - w.innerHeight);
+    };
+    const updateOnScroll = () => {
+      const y = w.scrollY;
+      nav?.classList.toggle("solid", y > 30);
+      if (progress) progress.style.transform = `scaleX(${Math.min(Math.max(y / maxScroll, 0), 1)})`;
+      if (!rangeLinks.length) return;
       const line = w.innerHeight * 0.5;
       let active = -1;
       chapters.forEach((chapter, index) => {
@@ -144,191 +155,233 @@ export function SiteEffects() {
       rangeLinks.forEach((anchor, index) => anchor.classList.toggle("on", index === active));
       const anchor = rangeLinks[active];
       if (anchor && rangeNav) {
-        const target = anchor.offsetLeft - (rangeNav.clientWidth - anchor.offsetWidth) / 2;
-        rangeNav.scrollTo({ left: target, behavior: reduce ? "auto" : "smooth" });
+        const left = anchor.offsetLeft - (rangeNav.clientWidth - anchor.offsetWidth) / 2;
+        rangeNav.scrollTo({ left, behavior: reduce ? "auto" : "smooth" });
       }
     };
-    on(w, "scroll", rangeSpy, { passive: true });
-    rangeSpy();
+    measureScroll();
+    updateOnScroll();
+    on(w, "scroll", perFrame(updateOnScroll), { passive: true });
 
+    /* ---------- hero wheel, sparks and marquee: one shared animation loop ---------- */
     const hero = $("#hero");
-    const disc = $(".hero-wheel .disc") as HTMLElement | null;
-    const ring = $(".ring") as HTMLElement | null;
     const wheelBox = $(".hero-wheel");
-    const canvas = $(".sparks") as HTMLCanvasElement | null;
-    const context = canvas?.getContext("2d") ?? null;
-    let angle = 0;
-    let ringAngle = 0;
-    let velocity = 0;
-    let lastY = w.scrollY;
-    let heroVisible = true;
-    let pixelRatio = Math.min(w.devicePixelRatio || 1, 2);
+    const disc = $(".hero-wheel .disc");
+    const ring = $(".hero-wheel .ring");
+    const canvas = $<HTMLCanvasElement>(".sparks");
+    const ctx = canvas?.getContext("2d") ?? null;
+    const marquee = $(".marquee");
+    const tracks = $$(".mq-track");
+    const sparks: Spark[] = [];
+    const pixelRatio = Math.min(w.devicePixelRatio || 1, 2);
     let mobile = w.innerWidth < 700;
-    const sparks: Array<{
-      x: number;
-      y: number;
-      px: number;
-      py: number;
-      vx: number;
-      vy: number;
-      life: number;
-      decay: number;
-      hue: number;
-    }> = [];
+    let cssW = 0;
+    let cssH = 0;
+    let heroVisible = Boolean(hero);
+    let marqueeVisible = Boolean(marquee);
 
     const sizeCanvas = () => {
-      if (!hero || !canvas) return;
-      const box = hero.getBoundingClientRect();
-      canvas.width = box.width * pixelRatio;
-      canvas.height = box.height * pixelRatio;
       mobile = w.innerWidth < 700;
+      if (!hero || !canvas) return;
+      cssW = hero.clientWidth;
+      cssH = hero.clientHeight;
+      canvas.width = Math.round(cssW * pixelRatio);
+      canvas.height = Math.round(cssH * pixelRatio);
     };
+    const halves = tracks.map(() => 0);
+    const measureMarquee = () => tracks.forEach((track, index) => (halves[index] = track.scrollWidth / 2));
     sizeCanvas();
-    on(w, "resize", sizeCanvas);
+    measureMarquee();
 
-    let heroObserver: IntersectionObserver | null = null;
-    if (hero && "IntersectionObserver" in w) {
-      heroObserver = new IntersectionObserver(
-        (entries) => {
-          heroVisible = entries[0]?.isIntersecting ?? true;
-        },
-        { threshold: 0 },
-      );
-      heroObserver.observe(hero);
+    let observer: IntersectionObserver | null = null;
+    if ("IntersectionObserver" in w && (hero || marquee)) {
+      observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.target === hero) heroVisible = entry.isIntersecting;
+          else marqueeVisible = entry.isIntersecting;
+        });
+      });
+      if (hero) observer.observe(hero);
+      if (marquee) observer.observe(marquee);
     }
 
+    // Pointer parallax on the hero wheel (fine pointers only).
+    let tiltX = 0;
+    let tiltY = 0;
+    let tiltTX = 0;
+    let tiltTY = 0;
     let mouseBoost = 0;
-    if (hero) {
-      on(hero, "pointermove", () => {
-        mouseBoost = Math.min(mouseBoost + 0.6, 4);
+    if (hero && fine && !reduce) {
+      on(hero, "pointermove", (event) => {
+        const e = event as PointerEvent;
+        const box = hero.getBoundingClientRect();
+        tiltTX = ((e.clientX - box.left) / box.width - 0.5) * 2;
+        tiltTY = ((e.clientY - box.top) / box.height - 0.5) * 2;
+        mouseBoost = Math.min(mouseBoost + 0.35, 4);
       }, { passive: true });
+      on(hero, "pointerleave", () => {
+        tiltTX = 0;
+        tiltTY = 0;
+      });
     }
 
-    const emitSparks = () => {
-      if (!hero || !wheelBox) return;
+    let angle = 0;
+    let ringAngle = 0;
+    let heat = 0; // spins the wheel up from rest on first paint
+    let velocity = 0;
+    let lastY = w.scrollY;
+    let lastTime = 0;
+    let emitCarry = 0;
+    const marqueeX = tracks.map(() => 0);
+    let marqueeDirection = 1;
+
+    const stepSparks = (dt: number) => {
+      if (!hero || !wheelBox || !canvas || !ctx) return;
+      // Read layout first (before any style writes this frame) to avoid forced reflow.
       const heroBox = hero.getBoundingClientRect();
       const wheelRect = wheelBox.getBoundingClientRect();
-      const cx = wheelRect.left - heroBox.left + wheelRect.width / 2;
-      const cy = wheelRect.top - heroBox.top + wheelRect.height / 2;
+      const shift = 14;
+      const cx = wheelRect.left - heroBox.left + wheelRect.width / 2 + tiltX * shift;
+      const cy = wheelRect.top - heroBox.top + wheelRect.height / 2 + tiltY * shift;
       const radius = wheelRect.width * 0.39;
-      const count = (mobile ? 2 : 4) + Math.floor(mouseBoost + Math.min(Math.abs(velocity) * 0.4, 5));
-      for (let i = 0; i < count; i += 1) {
-        const sparkAngle = (mobile ? 165 + Math.random() * 30 : 70 + Math.random() * 40) * (Math.PI / 180);
-        const px = cx + Math.cos(sparkAngle) * radius;
-        const py = cy + Math.sin(sparkAngle) * radius;
-        const tangent = sparkAngle + Math.PI / 2;
-        const speed = (5 + Math.random() * 8) * (mobile ? 0.75 : 1);
-        const spread = (Math.random() - 0.5) * 0.55;
+
+      heat += (1 - heat) * Math.min(0.03 * dt, 1);
+      const speed = Math.abs(velocity);
+      angle = (angle + (1.4 + speed * 0.6) * heat * dt) % 360;
+      ringAngle = (ringAngle - (0.12 + speed * 0.03) * dt) % 360;
+      if (disc) disc.style.transform = `translate3d(${tiltX * shift}px,${tiltY * shift}px,0) rotate(${angle}deg)`;
+      if (ring) ring.style.transform = `translate3d(${tiltX * -8}px,${tiltY * -8}px,0) rotate(${ringAngle}deg)`;
+
+      mouseBoost *= Math.pow(0.95, dt);
+      emitCarry += ((mobile ? 2 : 4) + mouseBoost + Math.min(speed * 0.4, 5)) * heat * heat * dt;
+      const cap = mobile ? 320 : 640;
+      for (; emitCarry >= 1 && sparks.length < cap; emitCarry -= 1) {
+        const a = (mobile ? 165 + Math.random() * 30 : 70 + Math.random() * 40) * (Math.PI / 180);
+        const tangent = a + Math.PI / 2 + (Math.random() - 0.5) * 0.55;
+        const v = (5 + Math.random() * 8) * (mobile ? 0.75 : 1);
         sparks.push({
-          x: px,
-          y: py,
-          px,
-          py,
-          vx: Math.cos(tangent + spread) * speed,
-          vy: Math.sin(tangent + spread) * speed,
+          x: cx + Math.cos(a) * radius,
+          y: cy + Math.sin(a) * radius,
+          vx: Math.cos(tangent) * v,
+          vy: Math.sin(tangent) * v,
           life: 1,
           decay: 0.012 + Math.random() * 0.02,
           hue: 30 + Math.random() * 25,
         });
       }
-    };
+      emitCarry %= 1;
 
-    const drawSparks = () => {
-      if (!alive) return;
-      const y = w.scrollY;
-      velocity = velocity * 0.88 + (y - lastY) * 0.12;
-      lastY = y;
-      if (heroVisible && disc && ring && canvas && context) {
-        angle += 1.4 + Math.abs(velocity) * 0.6;
-        ringAngle -= 0.12 + Math.abs(velocity) * 0.03;
-        disc.style.transform = `rotate(${angle}deg)`;
-        ring.style.transform = `rotate(${ringAngle}deg)`;
-        mouseBoost *= 0.95;
-        emitSparks();
-        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-        context.clearRect(0, 0, canvas.width, canvas.height);
-        context.globalCompositeOperation = "source-over";
-        context.lineCap = "round";
-        for (let i = sparks.length - 1; i >= 0; i -= 1) {
-          const spark = sparks[i];
-          spark.px = spark.x;
-          spark.py = spark.y;
-          spark.vy += 0.22;
-          spark.vx *= 0.985;
-          spark.vy *= 0.985;
-          spark.x += spark.vx;
-          spark.y += spark.vy;
-          spark.life -= spark.decay;
-          if (spark.life <= 0) {
-            sparks.splice(i, 1);
-            continue;
-          }
-          context.strokeStyle = `hsla(${spark.hue},92%,${38 + spark.life * 10}%,${spark.life * 0.9})`;
-          context.lineWidth = 1.2 + spark.life * 1.2;
-          context.beginPath();
-          context.moveTo(spark.px - spark.vx * 1.4, spark.py - spark.vy * 1.4);
-          context.lineTo(spark.x, spark.y);
-          context.stroke();
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+      ctx.lineCap = "round";
+      const drag = Math.pow(0.985, dt);
+      for (let i = sparks.length - 1; i >= 0; i -= 1) {
+        const s = sparks[i];
+        s.life -= s.decay * dt;
+        if (s.life <= 0) {
+          sparks[i] = sparks[sparks.length - 1];
+          sparks.pop();
+          continue;
         }
-        if (sparks.length > 700) sparks.splice(0, sparks.length - 700);
+        s.vy += 0.22 * dt;
+        s.vx *= drag;
+        s.vy *= drag;
+        const px = s.x;
+        const py = s.y;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        ctx.strokeStyle = `hsla(${s.hue},92%,${38 + s.life * 10}%,${s.life * 0.9})`;
+        ctx.lineWidth = 1.2 + s.life * 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px - s.vx * 1.4, py - s.vy * 1.4);
+        ctx.lineTo(s.x, s.y);
+        ctx.stroke();
       }
-      sparksFrame = requestAnimationFrame(drawSparks);
     };
 
-    const tracks = $$<HTMLElement>(".mq-track");
-    const marqueeX = [0, 0];
-    let marqueeDirection = 1;
-    const drawMarquee = () => {
-      if (!alive) return;
+    const stepMarquee = (dt: number) => {
       if (Math.abs(velocity) > 0.5) marqueeDirection = velocity > 0 ? 1 : -1;
       tracks.forEach((track, index) => {
-        const half = track.scrollWidth / 2;
+        const half = halves[index];
+        if (!half) return;
         const speed = (index ? 0.45 : 0.7) + Math.min(Math.abs(velocity) * 0.25, 8);
-        marqueeX[index] -= speed * marqueeDirection * (index ? -1 : 1);
-        if (marqueeX[index] <= -half) marqueeX[index] += half;
-        if (marqueeX[index] > 0) marqueeX[index] -= half;
-        track.style.transform = `translate3d(${marqueeX[index]}px,0,0)`;
+        let x = marqueeX[index] - speed * dt * marqueeDirection * (index ? -1 : 1);
+        if (x <= -half) x += half;
+        if (x > 0) x -= half;
+        marqueeX[index] = x;
+        track.style.transform = `translate3d(${x}px,0,0)`;
       });
-      marqueeFrame = requestAnimationFrame(drawMarquee);
     };
 
-    if (!reduce) {
-      sparksFrame = requestAnimationFrame(drawSparks);
-      marqueeFrame = requestAnimationFrame(drawMarquee);
-    }
+    const loop = (time: number) => {
+      if (!alive) return;
+      const dt = lastTime ? Math.min((time - lastTime) / 16.667, 3) : 1;
+      lastTime = time;
+      const y = w.scrollY;
+      velocity = velocity * 0.88 + ((y - lastY) / dt) * 0.12;
+      lastY = y;
+      tiltX += (tiltTX - tiltX) * Math.min(0.06 * dt, 1);
+      tiltY += (tiltTY - tiltY) * Math.min(0.06 * dt, 1);
+      if (heroVisible) stepSparks(dt);
+      if (marqueeVisible) stepMarquee(dt);
+      frame = requestAnimationFrame(loop);
+    };
+    if (!reduce && (hero || marquee)) frame = requestAnimationFrame(loop);
 
+    /* ---------- resize: one coalesced pass ---------- */
+    on(
+      w,
+      "resize",
+      perFrame(() => {
+        if (w.innerWidth > 980) setMenu(false);
+        moveInk();
+        sizeCanvas();
+        measureMarquee();
+        measureScroll();
+        updateOnScroll();
+      }),
+    );
+    void d.fonts?.ready.then(() => {
+      if (!alive) return;
+      moveInk();
+      measureMarquee();
+      measureScroll();
+    });
+
+    /* ---------- GSAP + Lenis (loaded lazily, skipped for reduced motion) ---------- */
+    let revertMotion: (() => void) | null = null;
     const splitWords = (heading: HTMLElement) => {
       if (heading.querySelector(".wi")) return;
       const walk = (node: Node) => {
         Array.from(node.childNodes).forEach((child) => {
-          if (child.nodeType === Node.TEXT_NODE) {
-            const fragment = d.createDocumentFragment();
-            (child.textContent ?? "").split(/(\s+)/).forEach((part) => {
-              if (!part) return;
-              if (/^\s+$/.test(part)) {
-                fragment.appendChild(d.createTextNode(part));
-                return;
-              }
-              const outer = d.createElement("span");
-              outer.className = "wo";
-              const inner = d.createElement("span");
-              inner.className = "wi";
-              inner.textContent = part;
-              outer.appendChild(inner);
-              fragment.appendChild(outer);
-            });
-            node.replaceChild(fragment, child);
+          if (child.nodeType === Node.ELEMENT_NODE) {
+            walk(child);
             return;
           }
-          if (child.nodeType === Node.ELEMENT_NODE) walk(child);
+          if (child.nodeType !== Node.TEXT_NODE) return;
+          const fragment = d.createDocumentFragment();
+          (child.textContent ?? "").split(/(\s+)/).forEach((part) => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) {
+              fragment.appendChild(d.createTextNode(part));
+              return;
+            }
+            const outer = d.createElement("span");
+            outer.className = "wo";
+            const inner = d.createElement("span");
+            inner.className = "wi";
+            inner.textContent = part;
+            outer.appendChild(inner);
+            fragment.appendChild(outer);
+          });
+          node.replaceChild(fragment, child);
         });
       };
       walk(heading);
     };
 
     const initMotion = async () => {
-      if (reduce) return;
-      const [{ default: gsap }, { ScrollTrigger }, { default: Lenis }] = await Promise.all([
+      const [{ default: gsap }, { ScrollTrigger }, { default: LenisCtor }] = await Promise.all([
         import("gsap"),
         import("gsap/ScrollTrigger"),
         import("lenis"),
@@ -336,65 +389,131 @@ export function SiteEffects() {
       if (!alive) return;
 
       gsap.registerPlugin(ScrollTrigger);
-      d.documentElement.classList.add("anim");
+      root.classList.add("anim");
 
       if (fine) {
-        lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
-        lenis.on("scroll", ScrollTrigger.update);
-        const tick = (time: number) => lenis?.raf(time * 1000);
+        const smooth = new LenisCtor({ lerp: 0.09, smoothWheel: true });
+        lenis = smooth;
+        smooth.on("scroll", ScrollTrigger.update);
+        const tick = (time: number) => smooth.raf(time * 1000);
         gsap.ticker.add(tick);
         gsap.ticker.lagSmoothing(0);
-        cleanups.push(() => gsap.ticker.remove(tick));
-        if (d.body.classList.contains("menu-open")) lenis.stop();
-        if (location.hash.length > 1) {
-          const hashed = $(location.hash);
-          if (hashed) {
-            const offset = hashed.classList.contains("chapter") ? 140 : 72;
-            const top = Math.max(0, hashed.getBoundingClientRect().top + w.scrollY - offset);
-            lenis.scrollTo(hashed, { offset: -offset, immediate: true });
-            w.scrollTo(0, top);
-          }
-        }
-        $$<HTMLAnchorElement>("a[href]").forEach((anchor) => {
-          on(anchor, "click", (event) => {
-            const href = anchor.getAttribute("href") ?? "";
-            const hash = href.startsWith("#") ? href : href.startsWith("/#") && location.pathname === "/" ? href.slice(1) : "";
-            if (!hash || hash.length < 2) return;
-            const target = $(hash);
-            if (!target || !lenis) return;
-            event.preventDefault();
-            const offset = target.classList.contains("chapter") ? -140 : -72;
-            lenis.scrollTo(target, { offset, duration: 1.4 });
-          });
+        cleanups.push(() => {
+          gsap.ticker.remove(tick);
+          gsap.ticker.lagSmoothing(500, 33);
+        });
+        if (d.body.classList.contains("menu-open")) smooth.stop();
+        jumpToHash();
+        // One delegated listener for every in-page anchor.
+        on(d, "click", (event) => {
+          const mouse = event as MouseEvent;
+          if (mouse.defaultPrevented || mouse.button !== 0 || mouse.metaKey || mouse.ctrlKey || mouse.shiftKey) return;
+          const anchor = (event.target as Element | null)?.closest?.("a[href]");
+          if (!anchor) return;
+          const href = anchor.getAttribute("href") ?? "";
+          const hash = href.startsWith("#") ? href : href.startsWith("/#") && location.pathname === "/" ? href.slice(1) : "";
+          const target = hashTarget(hash);
+          if (!target) return;
+          event.preventDefault();
+          history.replaceState(null, "", hash);
+          scrollToTarget(target);
         });
       }
 
-      const context = gsap.context(() => {
-        if ($(".hero")) {
-        const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
-        intro
-          .from(".h1 .ln>span", { yPercent: 110, duration: 1.2, stagger: 0.1 })
-          .from(".eyebrow", { y: 16, opacity: 0, duration: 0.9 }, 0.1)
-          .from(".lead,.hero .cta-row", { y: 24, opacity: 0, duration: 1, stagger: 0.08 }, 0.35)
-          .from(".hero-wheel", { scale: 0.6, rotation: -140, opacity: 0, duration: 1.8 }, 0)
-          .from(".hero-strip li", { y: 20, opacity: 0, duration: 0.9, stagger: 0.07 }, 0.5);
-
-        if (w.innerWidth > 980) {
-          gsap.to(".hero-wheel", {
-            yPercent: 18,
-            scale: 0.86,
-            ease: "none",
-            scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true },
-          });
-          gsap.to(".hero-copy", {
-            yPercent: -12,
-            ease: "none",
-            scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true },
+      /* One-shot animations that must not replay when a breakpoint is crossed. */
+      const once = gsap.context(() => {
+        if (hero) {
+          const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
+          intro
+            .from(".h1 .ln>span", { yPercent: 110, duration: 1.2, stagger: 0.1 })
+            .from(".eyebrow", { y: 16, opacity: 0, duration: 0.9 }, 0.1)
+            .from(".lead,.hero .cta-row", { y: 24, opacity: 0, duration: 1, stagger: 0.08 }, 0.35)
+            .from(".hero-wheel", { scale: 0.6, rotation: -140, opacity: 0, duration: 1.8 }, 0)
+            .from(".hero-strip li", { y: 20, opacity: 0, duration: 0.9, stagger: 0.07 }, 0.5);
+          $$(".hero-strip b").forEach((value) => {
+            const target = Number(value.textContent);
+            if (!Number.isInteger(target) || target <= 0) return;
+            const counter = { n: 0 };
+            value.textContent = "0";
+            intro.to(
+              counter,
+              {
+                n: target,
+                duration: 1.6,
+                ease: "power2.out",
+                onUpdate: () => {
+                  value.textContent = String(Math.round(counter.n));
+                },
+              },
+              0.7,
+            );
           });
         }
+
+        const skuGallery = $(".sku-gallery");
+        if (skuGallery) {
+          const halo = $(".halo", skuGallery);
+          if (halo) gsap.from(halo, { scale: 0.6, opacity: 0, duration: 1.8, ease: "expo.out" });
+        }
+        const skuCopy = $(".sku-copy");
+        if (skuCopy) {
+          gsap.from($$(".kicker,h1,p,.cta-row .btn", skuCopy), {
+            y: 30,
+            opacity: 0,
+            duration: 1,
+            ease: "power3.out",
+            stagger: 0.07,
+          });
+        }
+      });
+
+      /* Magnetic buttons. */
+      const magnets = fine ? $$(".btn,.nav-cta") : [];
+      magnets.forEach((magnet) => {
+        gsap.set(magnet, { "--mx": "0px", "--my": "0px" });
+        on(magnet, "pointermove", (event) => {
+          const e = event as PointerEvent;
+          const box = magnet.getBoundingClientRect();
+          gsap.to(magnet, {
+            "--mx": `${(e.clientX - box.left - box.width / 2) * 0.22}px`,
+            "--my": `${(e.clientY - box.top - box.height / 2) * 0.32}px`,
+            duration: 0.5,
+            ease: "power3.out",
+            overwrite: true,
+          });
+        });
+        on(magnet, "pointerleave", () => {
+          gsap.to(magnet, { "--mx": "0px", "--my": "0px", duration: 0.9, ease: "elastic.out(1,0.4)", overwrite: true });
+        });
+      });
+
+      /* Scroll animations, rebuilt automatically when the layout crosses the 980px breakpoint. */
+      const mm = gsap.matchMedia();
+      mm.add({ desktop: DESKTOP, mobile: MOBILE }, (context) => {
+        const desktop = Boolean(context.conditions?.desktop);
+        const reveal = (
+          targets: gsap.TweenTarget,
+          trigger: gsap.DOMTarget,
+          vars: gsap.TweenVars,
+          start = "top 88%",
+        ) =>
+          gsap.from(targets, {
+            y: 30,
+            opacity: 0,
+            duration: 1,
+            ease: "power3.out",
+            ...vars,
+            scrollTrigger: { trigger, start, once: true },
+          });
+
+        if (hero && wheelBox && desktop) {
+          const scrub = { trigger: hero, start: "top top", end: "bottom top", scrub: true };
+          // Parallax runs on the individual `translate`/`scale` properties so it never fights the intro tween.
+          gsap.fromTo(wheelBox, { "--py": "0%", "--ps": 1 }, { "--py": "18%", "--ps": 0.86, ease: "none", scrollTrigger: scrub });
+          gsap.to(".hero-copy", { yPercent: -12, ease: "none", scrollTrigger: scrub });
         }
 
-        $$<HTMLElement>(".split").forEach((heading) => {
+        $$(".split").forEach((heading) => {
           splitWords(heading);
           gsap.from($$(".wi", heading), {
             yPercent: 105,
@@ -405,19 +524,42 @@ export function SiteEffects() {
           });
         });
         $$(".sec-lead,.sec-no").forEach((element) => {
+          if (element.closest(".sku-copy")) return;
           gsap.from(element, {
             y: 22,
             opacity: 0,
             duration: 1,
             ease: "power3.out",
-            scrollTrigger: { trigger: element, start: "top 92%", once: true },
+            scrollTrigger: {
+              trigger: element,
+              start: "top 92%",
+              once: true,
+              onEnter: () => element.classList.add("drawn"),
+            },
           });
         });
 
+        const gaugeIn = (gauges: HTMLElement) => {
+          const segments = $$(".seg", gauges);
+          const ticks = $$(".tick", gauges);
+          const trigger = { trigger: gauges, start: "top 88%", once: true };
+          if (segments.length)
+            gsap.from(segments, { scaleX: 0, duration: 1.3, ease: "expo.out", stagger: 0.12, scrollTrigger: trigger });
+          if (ticks.length)
+            gsap.from(ticks, {
+              scaleY: 0,
+              opacity: 0,
+              duration: 0.8,
+              ease: "back.out(3)",
+              stagger: 0.06,
+              scrollTrigger: trigger,
+            });
+        };
+
         chapters.forEach((chapter) => {
-          const flip = chapter.classList.contains("flip") && w.innerWidth > 980;
-          $$<HTMLElement>(".w.spin", chapter).forEach((image) => {
-            const distance = (flip ? 1 : -1) * (w.innerWidth > 980 ? 70 : 45);
+          const flip = chapter.classList.contains("flip") && desktop;
+          $$(".w.spin", chapter).forEach((image) => {
+            const distance = (flip ? 1 : -1) * (desktop ? 70 : 45);
             gsap.fromTo(
               image,
               { xPercent: distance, rotation: distance * 5 },
@@ -429,190 +571,74 @@ export function SiteEffects() {
               },
             );
           });
-          $$<HTMLElement>(".w.still", chapter).forEach((image, index) => {
-            gsap.fromTo(
-              image,
-              { yPercent: 14 + index * 8 },
-              {
-                yPercent: -10 - index * 6,
-                ease: "none",
-                scrollTrigger: { trigger: chapter, start: "top bottom", end: "bottom top", scrub: true },
-              },
-            );
+          const drift = { trigger: chapter, start: "top bottom", end: "bottom top", scrub: true };
+          $$(".w.still", chapter).forEach((image, index) => {
+            gsap.fromTo(image, { yPercent: 14 + index * 8 }, { yPercent: -10 - index * 6, ease: "none", scrollTrigger: drift });
           });
           const stageNumber = $(".stage-num", chapter);
-          if (stageNumber) {
-            gsap.fromTo(
-              stageNumber,
-              { yPercent: 40 },
-              {
-                yPercent: -40,
-                ease: "none",
-                scrollTrigger: { trigger: chapter, start: "top bottom", end: "bottom top", scrub: true },
-              },
-            );
-          }
+          if (stageNumber) gsap.fromTo(stageNumber, { yPercent: 40 }, { yPercent: -40, ease: "none", scrollTrigger: drift });
+          const halo = $(".halo", chapter);
+          if (halo) gsap.fromTo(halo, { scale: 0.82 }, { scale: 1.06, ease: "none", scrollTrigger: drift });
+
           const copy = $(".copy", chapter);
-          gsap.from($$(".kicker,.ch-title,.aka,.desc,.feats li", chapter), {
-            y: 30,
-            opacity: 0,
-            duration: 1,
-            ease: "power3.out",
-            stagger: 0.07,
-            scrollTrigger: { trigger: copy, start: "top 82%", once: true },
-          });
+          if (copy) reveal($$(".kicker,.ch-title,.aka,.desc,.feats li", chapter), copy, { stagger: 0.07 }, "top 82%");
           const gauges = $(".gauges", chapter);
-          if (gauges) {
-            const segments = $$(".seg", gauges);
-            const ticks = $$(".tick", gauges);
-            if (segments.length) {
-              gsap.from(segments, {
-                scaleX: 0,
-                duration: 1.3,
-                ease: "expo.out",
-                stagger: 0.12,
-                scrollTrigger: { trigger: gauges, start: "top 88%", once: true },
-              });
-            }
-            if (ticks.length) {
-              gsap.from(ticks, {
-                scaleY: 0,
-                opacity: 0,
-                duration: 0.8,
-                ease: "back.out(3)",
-                stagger: 0.06,
-                scrollTrigger: { trigger: gauges, start: "top 88%", once: true },
-              });
-            }
-          }
-          $$<HTMLElement>(".apps", chapter).forEach((apps) => {
-            gsap.from($$(".apps li", apps), {
-              y: 14,
-              opacity: 0,
-              duration: 0.7,
-              ease: "power2.out",
-              stagger: 0.04,
-              scrollTrigger: { trigger: apps, start: "top 92%", once: true },
-            });
+          if (gauges) gaugeIn(gauges);
+          $$(".apps", chapter).forEach((apps) => {
+            reveal($$("li", apps), apps, { y: 14, duration: 0.7, ease: "power2.out", stagger: 0.04 }, "top 92%");
           });
         });
 
-        // Sample-style product presentation on the product pages: size cards and SKU galleries.
-        $$<HTMLElement>(".product-dark .sku-grid").forEach((grid) => {
-          gsap.from($$("li", grid), {
-            y: 40,
-            opacity: 0,
-            duration: 0.9,
-            ease: "power3.out",
-            stagger: 0.07,
-            scrollTrigger: { trigger: grid, start: "top 88%", once: true },
-          });
+        $$(".product-dark .sku-grid").forEach((grid) => {
+          reveal($$("li", grid), grid, { y: 40, scale: 0.97, duration: 0.9, stagger: 0.07 });
         });
-        const skuGallery = $<HTMLElement>(".sku-gallery");
+
+        const skuGallery = $(".sku-gallery");
         if (skuGallery) {
-          const galleryImages = $$<HTMLElement>("img", skuGallery);
-          if (galleryImages.length) {
-            gsap.from(galleryImages[0], {
-              xPercent: w.innerWidth > 980 ? -45 : 0,
-              yPercent: w.innerWidth > 980 ? 0 : 12,
-              rotation: w.innerWidth > 980 ? -120 : -20,
+          const images = $$("img", skuGallery);
+          if (images[0]) {
+            gsap.from(images[0], {
+              xPercent: desktop ? -45 : 0,
+              yPercent: desktop ? 0 : 12,
+              rotation: desktop ? -120 : -20,
               scale: 0.85,
               duration: 1.6,
               ease: "expo.out",
             });
-            if (galleryImages.length > 1) {
-              gsap.from(galleryImages.slice(1), {
-                y: 40,
-                opacity: 0,
-                duration: 1,
-                ease: "power3.out",
-                stagger: 0.1,
-                scrollTrigger: { trigger: galleryImages[1], start: "top 92%", once: true },
-              });
-            }
           }
-          const galleryHalo = $(".halo", skuGallery);
-          if (galleryHalo) gsap.from(galleryHalo, { scale: 0.6, duration: 1.8, ease: "expo.out" });
+          if (images.length > 1) reveal(images.slice(1), images[1], { y: 40, stagger: 0.1 }, "top 92%");
         }
         const skuCopy = $(".sku-copy");
         if (skuCopy) {
-          gsap.from($$(".kicker,.sku-copy h1,.sku-copy p:not(.sec-lead),.cta-row .btn", skuCopy), {
-            y: 30,
-            opacity: 0,
-            duration: 1,
-            ease: "power3.out",
-            stagger: 0.07,
-          });
           const skuGauges = $(".gauges", skuCopy);
-          if (skuGauges) {
-            gsap.from($$(".seg", skuGauges), {
-              scaleX: 0,
-              duration: 1.3,
-              ease: "expo.out",
-              stagger: 0.12,
-              scrollTrigger: { trigger: skuGauges, start: "top 88%", once: true },
-            });
-            gsap.from($$(".tick", skuGauges), {
-              scaleY: 0,
-              opacity: 0,
-              duration: 0.8,
-              ease: "back.out(3)",
-              stagger: 0.06,
-              scrollTrigger: { trigger: skuGauges, start: "top 88%", once: true },
-            });
-          }
-          const specRows = $$(".spec-table tbody tr", skuCopy);
-          if (specRows.length) {
-            gsap.from(specRows, {
-              y: 18,
-              opacity: 0,
-              duration: 0.7,
-              ease: "power2.out",
-              stagger: 0.04,
-              scrollTrigger: { trigger: ".spec-table", start: "top 88%", once: true },
-            });
-          }
+          if (skuGauges) gaugeIn(skuGauges);
+          const table = $(".spec-table", skuCopy);
+          if (table) reveal($$("tbody tr", table), table, { y: 18, duration: 0.7, ease: "power2.out", stagger: 0.04 });
         }
 
-        if ($(".size-table")) {
-          gsap.from(".size-table tbody tr", {
-            y: 18,
-            opacity: 0,
-            duration: 0.7,
-            ease: "power2.out",
-            stagger: 0.04,
-            scrollTrigger: { trigger: ".size-table", start: "top 85%", once: true },
-          });
+        const sizeTable = $(".size-table");
+        if (sizeTable)
+          reveal($$("tbody tr", sizeTable), sizeTable, { y: 18, duration: 0.7, ease: "power2.out", stagger: 0.04 }, "top 85%");
+        const overview = $(".range-overview");
+        if (overview) {
+          reveal(overview, overview, { y: 40 });
+          const photo = $("img", overview);
+          if (photo)
+            gsap.fromTo(
+              photo,
+              { scale: 1.15, yPercent: -4 },
+              {
+                scale: 1,
+                yPercent: 4,
+                ease: "none",
+                scrollTrigger: { trigger: overview, start: "top bottom", end: "bottom top", scrub: true },
+              },
+            );
         }
-        if ($(".range-overview")) {
-          gsap.from(".range-overview", {
-            y: 40,
-            opacity: 0,
-            duration: 1,
-            ease: "power3.out",
-            scrollTrigger: { trigger: ".range-overview", start: "top 88%", once: true },
-          });
-        }
-        if ($(".storage-list")) {
-          gsap.from(".storage-list li", {
-            y: 30,
-            opacity: 0,
-            duration: 0.9,
-            ease: "power3.out",
-            stagger: 0.08,
-            scrollTrigger: { trigger: ".storage-list", start: "top 85%", once: true },
-          });
-        }
-        if ($(".safety-icons")) {
-          gsap.from(".safety-icons li", {
-            y: 24,
-            opacity: 0,
-            duration: 0.8,
-            ease: "power3.out",
-            stagger: 0.06,
-            scrollTrigger: { trigger: ".safety-icons", start: "top 88%", once: true },
-          });
-        }
+        const storage = $(".storage-list");
+        if (storage) reveal($$("li", storage), storage, { duration: 0.9, stagger: 0.08 }, "top 85%");
+        const safety = $(".safety-icons");
+        if (safety) reveal($$("li", safety), safety, { y: 24, duration: 0.8, stagger: 0.06 });
 
         const aboutBig = $(".about-big");
         if (aboutBig) {
@@ -640,62 +666,57 @@ export function SiteEffects() {
             },
           );
         }
-        if ($(".about-photo img")) {
-          gsap.fromTo(
-            ".about-photo img",
-            { scale: 1.25, yPercent: -6 },
-            {
-              scale: 1.04,
-              yPercent: 6,
-              ease: "none",
-              scrollTrigger: { trigger: ".about", start: "top bottom", end: "bottom top", scrub: true },
-            },
-          );
-        }
-        if ($(".about-photo")) {
-          gsap.from(".about-photo", {
+        const aboutPhoto = $(".about-photo");
+        if (aboutPhoto) {
+          const photo = $("img", aboutPhoto);
+          if (photo)
+            gsap.fromTo(
+              photo,
+              { scale: 1.25, yPercent: -6 },
+              {
+                scale: 1.04,
+                yPercent: 6,
+                ease: "none",
+                scrollTrigger: { trigger: ".about", start: "top bottom", end: "bottom top", scrub: true },
+              },
+            );
+          gsap.from(aboutPhoto, {
             clipPath: "inset(30% 30% 30% 30% round 200px)",
             duration: 1.6,
             ease: "expo.out",
-            scrollTrigger: { trigger: ".about-photo", start: "top 85%", once: true },
+            scrollTrigger: { trigger: aboutPhoto, start: "top 85%", once: true },
           });
         }
-        if ($(".about-p")) {
-          gsap.from(".about-p,.about-make li,.about-facts li", {
-            y: 26,
-            opacity: 0,
-            duration: 1,
-            stagger: 0.08,
-            ease: "power3.out",
-            scrollTrigger: { trigger: ".about-p", start: "top 88%", once: true },
-          });
-        }
+        const aboutP = $(".about-p");
+        if (aboutP) reveal(".about-p,.about-make li,.about-facts li", aboutP, { y: 26, stagger: 0.08 });
 
-        const industryWords = $$<HTMLElement>(".ind-words span");
-        if ($(".ind-words")) {
+        const industries = $(".ind-words");
+        if (industries) {
+          const words = $$("span", industries);
           ScrollTrigger.create({
-            trigger: ".ind-words",
+            trigger: industries,
             start: "top 85%",
             end: "bottom 45%",
             onUpdate: (self) => {
-              const count = Math.round(self.progress * industryWords.length);
-              industryWords.forEach((word, index) => word.classList.toggle("lit", index < count));
+              const count = Math.round(self.progress * words.length);
+              words.forEach((word, index) => word.classList.toggle("lit", index < count));
             },
-            onLeave: () => industryWords.forEach((word) => word.classList.add("lit")),
+            onLeave: () => words.forEach((word) => word.classList.add("lit")),
           });
         }
 
-        $$<HTMLElement>(".std").forEach((card, index) => {
+        const stdGrid = $(".std-grid");
+        $$(".std").forEach((card, index) => {
           gsap.from(card, {
             y: 60,
             opacity: 0,
             duration: 1.1,
             delay: index * 0.1,
             ease: "expo.out",
-            scrollTrigger: { trigger: ".std-grid", start: "top 85%", once: true },
+            scrollTrigger: { trigger: stdGrid ?? card, start: "top 85%", once: true },
           });
           const ringCircle = $(".std-ring circle", card);
-          if (ringCircle) {
+          if (ringCircle)
             gsap.fromTo(
               ringCircle,
               { strokeDashoffset: 340 },
@@ -705,73 +726,54 @@ export function SiteEffects() {
                 scrollTrigger: { trigger: card, start: "top 90%", end: "bottom 50%", scrub: true },
               },
             );
-          }
         });
-        if ($(".std-notes")) {
-          gsap.from(".std-notes li", {
-            x: 30,
-            opacity: 0,
-            duration: 0.9,
-            stagger: 0.08,
-            ease: "power3.out",
-            scrollTrigger: { trigger: ".std-notes", start: "top 88%", once: true },
-          });
-        }
-        if ($(".c-grid")) {
-          gsap.from(".c-card", {
-            y: 40,
-            opacity: 0,
-            duration: 1,
-            stagger: 0.08,
-            ease: "power3.out",
-            scrollTrigger: { trigger: ".c-grid", start: "top 90%", once: true },
-          });
-        }
-        if ($(".contact .cta-row")) {
-          gsap.from(".contact .cta-row .btn", {
-            y: 20,
-            opacity: 0,
-            duration: 0.9,
-            stagger: 0.08,
-            ease: "power3.out",
-            scrollTrigger: { trigger: ".contact .cta-row", start: "top 92%", once: true },
-          });
-        }
-        gsap.fromTo(
-          ".foot-big",
-          { yPercent: 35 },
-          {
-            yPercent: 0,
-            ease: "none",
-            scrollTrigger: { trigger: ".foot", start: "top bottom", end: "bottom bottom", scrub: true },
-          },
-        );
+        const notes = $(".std-notes");
+        if (notes) reveal($$("li", notes), notes, { x: 30, y: 0, duration: 0.9, stagger: 0.08 });
+        const contactGrid = $(".c-grid");
+        if (contactGrid) reveal(".c-card", contactGrid, { y: 40, stagger: 0.08 }, "top 90%");
+        const contactCta = $(".contact .cta-row");
+        if (contactCta) reveal($$(".btn", contactCta), contactCta, { y: 20, duration: 0.9, stagger: 0.08 }, "top 92%");
+
+        const footBig = $(".foot-big");
+        if (footBig)
+          gsap.fromTo(
+            footBig,
+            { yPercent: 35 },
+            {
+              yPercent: 0,
+              ease: "none",
+              scrollTrigger: { trigger: ".foot", start: "top bottom", end: "bottom bottom", scrub: true },
+            },
+          );
       });
 
-      revertGsap = () => context.revert();
-      if (!alive) {
-        lenis?.destroy();
-        lenis = null;
-        context.revert();
-        revertGsap = null;
-        return;
-      }
-      const refresh = () => ScrollTrigger.refresh();
-      on(w, "load", refresh);
+      revertMotion = () => {
+        gsap.killTweensOf(magnets);
+        mm.revert();
+        once.revert();
+      };
+
+      const refresh = () => {
+        if (!alive) return;
+        measureScroll();
+        ScrollTrigger.refresh();
+      };
       if (d.readyState === "complete") refresh();
+      else on(w, "load", refresh);
+      void d.fonts?.ready.then(refresh);
     };
 
-    void initMotion();
+    if (!reduce) void initMotion();
 
     return () => {
       alive = false;
-      cancelAnimationFrame(sparksFrame);
-      cancelAnimationFrame(marqueeFrame);
-      heroObserver?.disconnect();
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
       cleanups.forEach((cleanup) => cleanup());
       lenis?.destroy();
-      revertGsap?.();
-      d.documentElement.classList.remove("anim");
+      lenis = null;
+      revertMotion?.();
+      root.classList.remove("anim");
       d.body.classList.remove("menu-open");
     };
   }, []);

@@ -84,8 +84,16 @@ export default async function SkuPage({ params }: Props) {
         <div className="sku-gallery">
           <div className="halo" aria-hidden="true" />
           <div className="ring-guide" aria-hidden="true" />
-          {sku.images.map((image) => (
-            <img key={image.src} src={image.src} alt={image.alt} width={image.width} height={image.height} />
+          {sku.images.map((image, index) => (
+            <img
+              key={image.src}
+              src={image.src}
+              alt={image.alt}
+              width={image.width}
+              height={image.height}
+              decoding="async"
+              {...(index ? { loading: "lazy" as const } : { fetchPriority: "high" as const })}
+            />
           ))}
         </div>
         <div className="sku-copy">
@@ -173,6 +181,8 @@ export default async function SkuPage({ params }: Props) {
                     alt={item.images[0].alt}
                     width={item.images[0].width}
                     height={item.images[0].height}
+                    loading="lazy"
+                    decoding="async"
                   />
                   <b>{item.shortName}</b>
                   <span>{item.name}</span>
