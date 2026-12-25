@@ -8,7 +8,7 @@ import { absoluteUrl } from "@/lib/site";
 export const metadata: Metadata = pageMetadata({
   title: "FIRETECH Products | Cutting Wheels, Chop Saw Wheels, DC Wheels and Plain Wheels",
   description:
-    "Browse FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain grinding wheels, straight wheels and swing frame grinding wheels. EN 12413, made in India by Sharp Abrasives, Mumbai.",
+    "Browse FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain cut-off wheels, straight wheels and swing frame grinding wheels. EN 12413, made in India by Sharp Abrasives, Mumbai.",
   path: "/products",
   keywords: [
     "FIRETECH products",
@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
     "chop saw wheels",
     "DC wheels",
     "depressed centre grinding wheels",
-    "plain grinding wheels",
+    "plain cut-off wheels",
     "straight wheels",
     "swing frame grinding wheels",
     "Sharp Abrasives",

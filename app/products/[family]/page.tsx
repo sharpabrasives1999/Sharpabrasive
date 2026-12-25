@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Gauge, gaugesFromSizes } from "@/components/Gauge";
 import { JsonLd } from "@/components/JsonLd";
-import { ProductStage } from "@/components/ProductStage";
+import { WheelLineup } from "@/components/WheelLineup";
 import { ProductChrome } from "@/components/ProductChrome";
 import { families, getFamily, skuPath, skusFor } from "@/lib/catalog";
 import { products } from "@/lib/products";
@@ -77,18 +77,9 @@ export default async function FamilyPage({ params }: Props) {
         <span>/</span>
         <span>{family.name}</span>
       </nav>
-      <div className="range range-dark product-range family-range">
+      <div className="range range-cream product-range family-range">
         <article className="chapter" id={family.slug}>
-          {product ? (
-            <ProductStage images={product.stage} num={family.n} name={family.name} stageId={product.id} />
-          ) : (
-            <div className="stage stage-photo">
-              <div className="halo" />
-              <div className="ring-guide" />
-              <img className="w w0 still photo" src={family.image.src} alt={family.image.alt} width={family.image.width} height={family.image.height} />
-              <span className="stage-num" aria-hidden="true">{family.n}</span>
-            </div>
-          )}
+          <WheelLineup family={family.slug} num={family.n} />
           <div className="copy">
             <p className="kicker">
               <span className="kn">{family.n}</span>

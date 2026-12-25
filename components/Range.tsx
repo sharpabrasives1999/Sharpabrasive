@@ -1,19 +1,19 @@
 import Link from "next/link";
 import { Gauge, gaugesFromSizes } from "@/components/Gauge";
-import { ProductStage } from "@/components/ProductStage";
+import { WheelLineup } from "@/components/WheelLineup";
 import { skuPath, skusFor } from "@/lib/catalog";
 import { products } from "@/lib/products";
 
 export function Range() {
   return (
-    <section className="range range-dark" id="range">
+    <section className="range range-cream" id="range">
       <div className="sec-head">
         <p className="sec-no">01 — Product range</p>
         <h2 className="h2 split">
           Six wheel families, <em>one</em> FIRETECH.
         </h2>
         <p className="sec-lead">
-          Chop saw cutting wheels, reinforced cutting wheels, depressed centre grinding wheels, plain grinding
+          Chop saw cutting wheels, reinforced cutting wheels, depressed centre grinding wheels, plain cut-off
           wheels, straight wheels and swing frame grinding wheels. Open a family for every size and its product page.
         </p>
       </div>
@@ -40,7 +40,7 @@ export function Range() {
               id={product.id}
               data-idx={index}
             >
-              <ProductStage images={product.stage} stageId={product.id} num={product.n} name={product.name} />
+              <WheelLineup family={product.family} num={product.n} />
               <div className="copy">
                 <p className="kicker">
                   <span className="kn">{product.n}</span>
@@ -129,8 +129,8 @@ export function Range() {
             <li>
               <b>Product range</b>
               <span>
-                Chop Saw Cutting Wheels · Reinforced Cutting Wheels · Depressed Centre Grinding Wheels · Plain Grinding
-                Wheels · Straight Wheels · Swing Frame Grinding Wheels
+                Chop Saw Cutting Wheels · Reinforced Cutting Wheels · Depressed Centre Grinding Wheels · Plain Cut-Off
+                Wheels · Straight Wheels (Plain Wheels) · Swing Frame Grinding Wheels
               </span>
             </li>
             <li>

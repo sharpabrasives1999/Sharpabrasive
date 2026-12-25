@@ -15,7 +15,7 @@ export const sitePages: SitePath[] = [
     path: "/",
     title: "FIRETECH Cutting Wheels and Grinding Wheels",
     description:
-      "FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain grinding wheels, straight wheels and swing frame grinding wheels from Sharp Abrasives, Mumbai.",
+      "FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain cut-off wheels, straight wheels and swing frame grinding wheels from Sharp Abrasives, Mumbai.",
   },
   {
     path: "/about",
@@ -25,7 +25,7 @@ export const sitePages: SitePath[] = [
   {
     path: "/products",
     title: "FIRETECH Products",
-    description: "Chop saw cutting wheels, reinforced cutting wheels, DC wheels, plain grinding wheels, straight wheels and swing frame grinding wheels.",
+    description: "Chop saw cutting wheels, reinforced cutting wheels, DC wheels, plain cut-off wheels, straight wheels and swing frame grinding wheels.",
   },
   {
     path: "/quality",
@@ -126,7 +126,7 @@ export function llmTxt() {
 
   return `# FIRETECH by Sharp Abrasives
 
-> Sharp Abrasives manufactures FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain grinding wheels, straight wheels and swing frame grinding wheels in India. ISO 9001:2015 certified. EN 12413 compliant. Made in India.
+> Sharp Abrasives manufactures FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain cut-off wheels, straight wheels and swing frame grinding wheels in India. ISO 9001:2015 certified. EN 12413 compliant. Made in India.
 
 Base URL: ${siteUrl}/
 

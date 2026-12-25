@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     template: "%s",
   },
   description:
-    "FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain grinding wheels, straight wheels and swing frame grinding wheels. Manufactured by Sharp Abrasives, Mumbai. ISO 9001:2015, EN 12413, made in India.",
+    "FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain cut-off wheels, straight wheels and swing frame grinding wheels. Manufactured by Sharp Abrasives, Mumbai. ISO 9001:2015, EN 12413, made in India.",
   keywords: [
     "FIRETECH",
     "Sharp Abrasives",
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     "chop saw wheels",
     "depressed centre grinding wheels",
     "DC wheels",
-    "plain grinding wheels",
+    "plain cut-off wheels",
     "straight wheels",
     "swing frame grinding wheels",
     "resin bonded wheels",
@@ -70,7 +70,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "FIRETECH Cutting Wheels & Grinding Wheels",
-    description: "Resin bonded cutting wheels, chop saw wheels, DC wheels, plain grinding wheels, straight wheels and swing frame grinding wheels from Sharp Abrasives.",
+    description: "Resin bonded cutting wheels, chop saw wheels, DC wheels, plain cut-off wheels, straight wheels and swing frame grinding wheels from Sharp Abrasives.",
     images: ["/assets/og-firetech.jpg"],
   },
 };
@@ -114,7 +114,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             email: "sales@sharpabrasives.com",
             telephone: "+91 98334 60789",
             description:
-              "Manufacturer of FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain grinding wheels, straight wheels and swing frame grinding wheels.",
+              "Manufacturer of FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain cut-off wheels, straight wheels and swing frame grinding wheels.",
             address: {
               "@type": "PostalAddress",
               streetAddress: "Office 65, Bernard Market, Asalpha, Andheri-Ghatkopar Link Road, Sakinaka",

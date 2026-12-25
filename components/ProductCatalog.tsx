@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Gauge, gaugesFromSizes } from "@/components/Gauge";
-import { ProductStage } from "@/components/ProductStage";
+import { WheelLineup } from "@/components/WheelLineup";
 import { families, skuPath, skusFor } from "@/lib/catalog";
 import { products } from "@/lib/products";
 
 /** /products: the four families presented as the sample website's animated product chapters, each followed by its size cards. */
 export function ProductCatalog({ familyTitleAs: FamilyTitle = "h2" }: { familyTitleAs?: "h2" | "h3" }) {
   return (
-    <div className="range range-dark product-range" id="range">
+    <div className="range range-cream product-range" id="range">
       <nav className="rtabs" aria-label="Product families">
         <ul>
           {families.map((family, index) => (
@@ -28,9 +28,7 @@ export function ProductCatalog({ familyTitleAs: FamilyTitle = "h2" }: { familyTi
           return (
             <section key={family.slug} className="product-family" id={family.slug}>
               <article className={index % 2 ? "chapter flip" : "chapter"} data-idx={index}>
-                {product ? (
-                  <ProductStage images={product.stage} num={family.n} name={family.name} stageId={product.id} />
-                ) : null}
+                <WheelLineup family={family.slug} num={family.n} />
                 <div className="copy">
                   <p className="kicker">
                     <span className="kn">{family.n}</span>

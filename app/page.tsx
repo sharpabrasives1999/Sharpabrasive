@@ -18,7 +18,7 @@ import { absoluteUrl } from "@/lib/site";
 export const metadata: Metadata = pageMetadata({
   title: "FIRETECH Cutting Wheels & Grinding Wheels | Sharp Abrasives Mumbai",
   description:
-    "FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain grinding wheels, straight wheels and swing frame grinding wheels. Manufactured by Sharp Abrasives, Mumbai. ISO 9001:2015, EN 12413, made in India.",
+    "FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain cut-off wheels, straight wheels and swing frame grinding wheels. Manufactured by Sharp Abrasives, Mumbai. ISO 9001:2015, EN 12413, made in India.",
   path: "/",
   keywords: [
     "FIRETECH",
@@ -26,7 +26,7 @@ export const metadata: Metadata = pageMetadata({
     "cutting wheels Mumbai",
     "chop saw wheels",
     "DC grinding wheels",
-    "plain grinding wheels",
+    "plain cut-off wheels",
     "straight wheels",
     "swing frame grinding wheels",
     "resin bonded abrasive wheels",
@@ -46,7 +46,7 @@ export default function HomePage() {
           name: "FIRETECH by Sharp Abrasives",
           url: absoluteUrl("/"),
           description:
-            "Manufacturer of FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain grinding wheels, straight wheels and swing frame grinding wheels.",
+            "Manufacturer of FIRETECH resin bonded cutting wheels, chop saw wheels, depressed centre grinding wheels, plain cut-off wheels, straight wheels and swing frame grinding wheels.",
           publisher: { "@type": "Organization", name: "Sharp Abrasives" },
         }}
       />
