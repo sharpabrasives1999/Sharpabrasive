@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Archivo, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
 import { JsonLd } from "@/components/JsonLd";
+import { WhatsAppFloat } from "@/components/WhatsAppFloat";
 import { absoluteUrl, siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -150,6 +151,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           ]}
         />
         {children}
+        <WhatsAppFloat />
       </body>
     </html>
   );

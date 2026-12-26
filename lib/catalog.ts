@@ -304,6 +304,33 @@ export const skus: CatalogSku[] = [
     ],
   },
   {
+    slug: "355x2x25-4",
+    family: "chop-saw-cutting-wheels",
+    name: "FIRETECH Chop Saw Cutting Wheel 355 x 2 x 25.4 mm Black",
+    shortName: "355 x 2 x 25.4 mm Black",
+    size: "355 x 2 x 25.4 mm",
+    diameter: "355 mm",
+    thickness: "2 mm",
+    bore: "25.4 mm",
+    spec: "As marked on the wheel",
+    maxRpm: "As marked on the wheel",
+    maxSpeed: "As marked",
+    machine: "14 inch stationary chop saw",
+    summary:
+      "14 inch FIRETECH chop saw cutting wheel in black, 355 x 2 x 25.4 mm. Photo shows the 2.8 mm black wheel.",
+    details:
+      "Size 355 x 2 x 25.4 mm, black. Always follow the maximum RPM marked on the wheel and use a safety guard.",
+    keywords: ["355mm chop saw wheel", "14 inch cutting wheel", "355 x 2 cutting disc", "black chop saw wheel"],
+    images: [
+      {
+        src: "/assets/wheels/chop-355x2-8-black.webp",
+        alt: "FIRETECH black 355 mm chop saw cutting wheel, 2.8 mm version shown",
+        width: 900,
+        height: 900,
+      },
+    ],
+  },
+  {
     slug: "355x2-5x25-4-brown",
     family: "chop-saw-cutting-wheels",
     name: "FIRETECH Chop Saw Cutting Wheel 355 x 2.5 x 25.4 mm Brown",
@@ -610,6 +637,33 @@ export const skus: CatalogSku[] = [
       },
     ],
     lineup: true,
+  },
+  {
+    slug: "100x4x16",
+    family: "depressed-centre-grinding-wheels",
+    name: "FIRETECH DC Grinding Wheel 100 x 4 x 16 mm",
+    shortName: "100 x 4 x 16 mm",
+    size: "100 x 4 x 16 mm",
+    diameter: "100 mm",
+    thickness: "4 mm",
+    bore: "16 mm",
+    spec: "T27-A24T BF",
+    maxRpm: "15300",
+    maxSpeed: "80 m/s",
+    machine: "4 inch angle grinder",
+    summary:
+      "FIRETECH depressed centre grinding wheel, 100 x 4 x 16 mm, Type 27. DC wheel for weld grinding and surface grinding, EN 12413.",
+    details:
+      "Yellow label grinding disc marked Size 100 x 6 x 16 mm and 100 x 4 x 16 mm, T27-A24T BF, 80 m/s, maximum RPM 15300.",
+    keywords: ["100mm DC wheel", "4 inch grinding wheel", "100 x 4 depressed centre wheel"],
+    images: [
+      {
+        src: "/assets/wheels/dc-100x6-yellow.webp",
+        alt: "FIRETECH depressed centre grinding wheel 100 x 4 x 16 mm, yellow label",
+        width: 900,
+        height: 900,
+      },
+    ],
   },
   {
     slug: "100x6x16",

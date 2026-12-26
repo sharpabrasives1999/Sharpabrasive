@@ -240,6 +240,8 @@ export const products: Product[] = [
 ];
 
 export const cuttingSizes: CuttingSize[] = [
+  { diameter: "500", thickness: "5.0", bore: "40" },
+  { diameter: "400", thickness: "4.0", bore: "25.4" },
   { diameter: "355", thickness: "2.8 / 3.0", bore: "25.4" },
   { diameter: "305", thickness: "2.8 / 3.0", bore: "25.4" },
   { diameter: "255", thickness: "2.5 / 3.0", bore: "25.4" },

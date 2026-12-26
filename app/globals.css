@@ -81,12 +81,12 @@ body.menu-open{overflow:hidden}
 .hero-wheel .glow{position:absolute;inset:-12%;border-radius:50%;background:radial-gradient(circle,rgba(255,150,40,.22) 0%,rgba(122,85,194,.18) 42%,transparent 68%)}
 .ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .ring text{font-family:var(--mono);font-size:11.5px;letter-spacing:3.2px;fill:rgba(244,237,226,.55)}
-.hero-strip{grid-column:1/-1;grid-row:2;position:relative;z-index:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);margin-top:34px}
+.hero-strip{grid-column:1/-1;grid-row:2;position:relative;z-index:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);margin-top:34px}
 .hero-strip li{padding:18px 16px 4px 0;display:flex;flex-direction:column;gap:2px}
 .hero-strip li+li{padding-left:18px;border-left:1px solid var(--line)}
 .hero-strip b{font-weight:700;font-stretch:110%;font-size:clamp(17px,1.6vw,22px);color:var(--txt)}
 .hero-strip span{font-family:var(--mono);font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
-.scroll-cue{position:absolute;right:var(--pad);bottom:28px;z-index:3;width:24px;height:40px;border:1px solid var(--line);border-radius:14px;display:none}
+.scroll-cue{position:absolute;right:max(var(--pad),108px);bottom:28px;z-index:3;width:24px;height:40px;border:1px solid var(--line);border-radius:14px;display:none}
 .scroll-cue span{position:absolute;left:50%;top:8px;width:3px;height:8px;margin-left:-1.5px;border-radius:2px;background:var(--amber);animation:cue 1.8s infinite}
 @keyframes cue{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
 
@@ -316,7 +316,7 @@ body.menu-open{overflow:hidden}
   .hero-wheel{grid-column:1;grid-row:1;width:min(78vw,440px);justify-self:end;margin-right:-8vw;margin-bottom:-6vw}
   .hero-copy{grid-row:2}
   .hero-strip{grid-row:3;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .hero-strip li:nth-child(3){padding-left:0;border-left:0}
+  .hero-strip li:nth-child(3){grid-column:1/-1;padding-left:0;border-left:0}
   .hero-strip li:nth-child(n+3){border-top:1px solid var(--line);margin-top:10px}
   .chapter,.chapter.flip{grid-template-columns:1fr}
   .chapter.flip .stage{order:0}
@@ -548,6 +548,32 @@ body.menu-open .nav .logo{opacity:0;pointer-events:none}
 body.menu-open .menu ol a{transform:none;transition-delay:calc(.12s + var(--i,0) * .055s)}
 .menu-foot{opacity:0;transition:opacity .5s}
 body.menu-open .menu-foot{opacity:1;transition-delay:.45s}
+
+/* Floating WhatsApp button and its message panel (sits under the mobile menu, z 70) */
+.wa{position:fixed;right:calc(24px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));z-index:65}
+.wa-btn{display:grid;place-items:center;width:60px;height:60px;border:0;border-radius:50%;background:#25d366;color:#fff;cursor:pointer;box-shadow:0 12px 30px -8px rgba(0,0,0,.55),0 0 0 6px rgba(37,211,102,.18);transition:transform .35s var(--ease),box-shadow .35s}
+.wa-btn:hover{transform:scale(1.07);box-shadow:0 14px 34px -8px rgba(0,0,0,.6),0 0 0 9px rgba(37,211,102,.22)}
+.wa-btn svg{width:32px;height:32px;fill:currentColor}
+.wa-panel{position:absolute;right:0;bottom:76px;width:min(340px,calc(100vw - 36px));max-height:calc(100dvh - 190px);overflow-y:auto;border-radius:20px;background:#fcf8f1;color:#130a1d;box-shadow:0 30px 70px -20px rgba(0,0,0,.65);animation:wa-in .35s var(--ease)}
+@keyframes wa-in{from{opacity:0;transform:translateY(14px)}}
+.wa-head{display:flex;align-items:center;gap:12px;padding:16px 18px;background:#075e54;color:#fff}
+.wa-head svg{flex:none;width:30px;height:30px;fill:currentColor}
+.wa-head b,.wa-head span{display:block;line-height:1.35}
+.wa-head span{font-size:13px;opacity:.85}
+.wa-body{padding:16px 18px 18px}
+.wa-body label,.wa-pick{display:block;font-size:13px;font-weight:600;margin-bottom:8px}
+.wa-body textarea{display:block;width:100%;resize:vertical;font:inherit;font-size:16px;line-height:1.45;color:inherit;background:#e4f7dc;border:1px solid rgba(7,94,84,.3);border-radius:14px;padding:12px 14px}
+.wa-pick{margin-top:14px}
+.wa-send{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border-radius:999px;background:#25d366;color:#06281a;font-weight:700;transition:background .25s}
+.wa-send+.wa-send{margin-top:8px}
+.wa-send:hover{background:#1ebe5a}
+.wa-send svg{width:20px;height:20px;fill:currentColor}
+.wa :focus-visible{outline-color:#075e54}
+.wa-btn:focus-visible{outline:3px solid #fff;border-radius:50%}
+@media (max-width:620px){
+  .wa{right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom))}
+  .wa-btn{width:56px;height:56px}
+}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}

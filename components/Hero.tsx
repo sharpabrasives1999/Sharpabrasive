@@ -1,5 +1,3 @@
-import { skus } from "@/lib/catalog";
-
 export function Hero() {
   return (
     <section className="hero" id="hero">
@@ -66,10 +64,6 @@ export function Hero() {
         <li>
           <b>Made in India</b>
           <span>FIRETECH wheels</span>
-        </li>
-        <li>
-          <b>{skus.length}</b>
-          <span>FIRETECH products</span>
         </li>
       </ul>
       <a className="scroll-cue" href="#about" aria-label="Scroll to About FIRETECH">
